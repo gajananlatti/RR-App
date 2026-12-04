@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nudge – reminders that don’t quit</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f4ef;--surface:#fff;--ink:#1b2430;--mute:#6b7480;--line:#e2ded4;--due:#e8590c;--duebg:#fff1e8;--ok:#2b8a57;--okbg:#e7f4ec;--btn:#1b2430;--btnink:#fff;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14181f;--surface:#1c222c;--ink:#eef0f3;--mute:#98a1ad;--line:#2b3340;--due:#ff8a4c;--duebg:#33221a;--ok:#4cc38a;--okbg:#17301f;--btn:#eef0f3;--btnink:#14181f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14181f;--surface:#1c222c;--ink:#eef0f3;--mute:#98a1ad;--line:#2b3340;--due:#ff8a4c;--duebg:#33221a;--ok:#4cc38a;--okbg:#17301f;--btn:#eef0f3;--btnink:#14181f;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Bricolage Grotesque',system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.4}
+main{max-width:520px;margin:0 auto;padding:20px 16px 90px}
+h1{font-size:2rem;font-weight:800;margin:8px 0 2px;letter-spacing:-.02em}
+.sub{color:var(--mute);margin:0 0 18px}
+.alert{background:var(--duebg);border:2px solid var(--due);border-radius:14px;padding:12px 14px;margin-bottom:16px;font-weight:600}
+.alert small{display:block;font-weight:400;color:var(--mute)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card.due{border:2px solid var(--due);background:var(--duebg)}
+.card.done{opacity:.85}
+.top{display:flex;gap:12px;align-items:flex-start}
+.chk{flex:none;width:34px;height:34px;border-radius:50%;border:2.5px solid var(--mute);background:transparent;color:var(--btnink);font-size:18px;cursor:pointer;display:grid;place-items:center;padding:0}
+.due .chk{border-color:var(--due)}
+.done .chk{background:var(--ok);border-color:var(--ok);color:#fff}
+.txt{flex:1;min-width:0}
+.title{font-weight:600;font-size:1.05rem;word-break:break-word}
+.done .title{text-decoration:line-through;color:var(--mute)}
+.meta{font-size:.85rem;color:var(--mute);margin-top:2px}
+.badge{display:inline-block;font-size:.78rem;font-weight:600;border-radius:999px;padding:2px 9px;margin-top:6px}
+.badge.due{background:var(--due);color:#fff}.badge.ok{background:var(--okbg);color:var(--ok)}.badge.wait{background:var(--line);color:var(--mute)}
+.row{display:flex;gap:8px;margin-top:8px}
+.link{background:none;border:0;color:var(--mute);font:inherit;font-size:.85rem;cursor:pointer;padding:4px 2px;text-decoration:underline}
+label{display:block;font-size:.85rem;font-weight:600;margin:10px 0 4px}
+input,select,textarea{width:100%;font:inherit;font-size:1rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{width:100%;margin-top:14px;background:var(--btn);color:var(--btnink);border:0;border-radius:12px;padding:13px;font:inherit;font-weight:600;font-size:1rem;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);margin-top:8px}
+input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-visible{outline:3px solid var(--due);outline-offset:2px}
+.empty{text-align:center;color:var(--mute);padding:26px 10px}
+.note{font-size:.8rem;color:var(--mute);margin-top:16px}
+h2{font-size:1.1rem;margin:22px 0 10px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Nudge</h1>
+  <p class="sub">Add a point. It keeps reminding you until you tick it off.</p>
+  <div id="alerts"></div>
+  <div id="list"></div>
+
+  <h2 id="formTitle">New reminder</h2>
+  <div class="card">
+    <label for="text">What should I remind you about?</label>
+    <textarea id="text" rows="2" placeholder="e.g. Pay electricity bill"></textarea>
+    <div class="two">
+      <div><label for="freq">Repeats</label>
+        <select id="freq"><option value="daily">Every day</option><option value="monthly">Every month</option></select></div>
+      <div><label for="time">At time</label><input id="time" type="time" value="09:00"></div>
+    </div>
+    <div id="dayWrap" hidden><label for="day">On date of month (1–31)</label><input id="day" type="number" min="1" max="31" value="1"></div>
+    <button class="btn" id="save">Save reminder</button>
+    <button class="btn ghost" id="cancel" hidden>Cancel edit</button>
+  </div>
+  <button class="btn ghost" id="perm">Turn on phone notifications</button>
+  <p class="note">A due reminder stays highlighted and re-alerts every 30 minutes (up to 6 hours) until you mark it done. Open the app once a day to keep reminders scheduled. In short months, a date like 31 uses the last day of the month.</p>
+</main>
+<script>
+(function(){
+var KEY='nudge.items.v1', items=[], editing=null, lastPing={}, REPEAT=15*60*1000;
+var $=function(i){return document.getElementById(i)};
+function load(){try{items=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){items=[]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}schedule()}
+var LN=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications;
+function mk(it,id,at){return {id:id,title:'Reminder',body:it.text,schedule:{at:at,allowWhileIdle:true}}}
+function schedule(){
+  if(!LN)return;
+  LN.getPending().then(function(p){return p.notifications.length?LN.cancel({notifications:p.notifications}):0}).then(function(){
+    var now=new Date(),list=[],k;
+    items.forEach(function(it,i){
+      var st=status(it,now),base=i*40+1,nx;
+      if(st.s==='due'){for(k=1;k<=12;k++)list.push(mk(it,base+k,new Date(now.getTime()+k*1800000)));nx=nextAfter(it,now)}else nx=st.next;
+      list.push(mk(it,base,nx));
+      for(k=1;k<=12;k++)list.push(mk(it,base+12+k,new Date(nx.getTime()+k*1800000)));
+    });
+    if(list.length)return LN.schedule({notifications:list});
+  }).catch(function(){});
+}
+function pad(n){return String(n).padStart(2,'0')}
+function dim(y,m){return new Date(y,m+1,0).getDate()}
+function dueAt(it,y,m,d){var t=it.time.split(':');var day=it.freq==='daily'?d:Math.min(it.day,dim(y,m));return new Date(y,m,day,+t[0],+t[1])}
+function cycleKey(it,now){return it.freq==='daily'?now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate()):now.getFullYear()+'-'+pad(now.getMonth()+1)}
+function status(it,now){
+  var due=dueAt(it,now.getFullYear(),now.getMonth(),now.getDate()),done=it.done===cycleKey(it,now);
+  if(done)return {s:'done',next:nextAfter(it,now)};
+  return now>=due?{s:'due',at:due}:{s:'wait',next:due};
+}
+function nextAfter(it,now){
+  if(it.freq==='daily')return dueAt(it,now.getFullYear(),now.getMonth(),now.getDate()+1);
+  return dueAt(it,now.getFullYear(),now.getMonth()+1,1);
+}
+function fmt(d){return d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+', '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}
+function esc(s){return s.replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function ping(it){
+  try{if('Notification' in window&&Notification.permission==='granted'){new Notification('Reminder: '+it.text,{body:'Still not marked done.',tag:it.id})}}catch(e){}
+  try{if(navigator.vibrate)navigator.vibrate([200,100,200])}catch(e){}
+}
+function render(){
+  var now=new Date(),dueList=[],html='';
+  var rows=items.map(function(it){return {it:it,st:status(it,now)}});
+  rows.sort(function(a,b){var o={due:0,wait:1,done:2};return o[a.st.s]-o[b.st.s]});
+  rows.forEach(function(r){
+    var it=r.it,st=r.st,cls=st.s,badge='';
+    if(st.s==='due'){dueList.push(it);badge='<span class="badge due">Due since '+fmt(st.at)+'</span>'}
+    else if(st.s==='done')badge='<span class="badge ok">Done · next '+fmt(st.next)+'</span>';
+    else badge='<span class="badge wait">Next '+fmt(st.next)+'</span>';
+    var rep=it.freq==='daily'?'Every day at '+it.time:'Monthly on the '+it.day+' at '+it.time;
+    html+='<div class="card '+cls+'"><div class="top"><button class="chk" data-a="toggle" data-id="'+it.id+'" aria-label="'+(st.s==='done'?'Mark not done':'Mark done')+'">'+(st.s==='done'?'✓':'')+'</button><div class="txt"><div class="title">'+esc(it.text)+'</div><div class="meta">'+rep+'</div>'+badge+'<div class="row"><button class="link" data-a="edit" data-id="'+it.id+'">Edit</button><button class="link" data-a="del" data-id="'+it.id+'">Delete</button></div></div></div></div>';
+  });
+  $('list').innerHTML=html||'<div class="empty">No reminders yet. Add your first point below.</div>';
+  $('alerts').innerHTML=dueList.length?'<div class="alert" role="alert">'+dueList.length+' reminder'+(dueList.length>1?'s':'')+' waiting<small>Tap the circle when it’s done to stop reminders.</small></div>':'';
+  dueList.forEach(function(it){var t=lastPing[it.id]||0;if(Date.now()-t>=REPEAT){lastPing[it.id]=Date.now();ping(it)}});
+}
+function resetForm(){editing=null;$('text').value='';$('freq').value='daily';$('time').value='09:00';$('day').value=1;$('dayWrap').hidden=true;$('cancel').hidden=true;$('formTitle').textContent='New reminder';$('save').textContent='Save reminder'}
+$('freq').onchange=function(){$('dayWrap').hidden=this.value!=='monthly'};
+$('save').onclick=function(){
+  var text=$('text').value.trim();if(!text){$('text').focus();return}
+  var d=Math.max(1,Math.min(31,parseInt($('day').value,10)||1));
+  var data={text:text,freq:$('freq').value,time:$('time').value||'09:00',day:d};
+  if(editing){items.forEach(function(it){if(it.id===editing){Object.assign(it,data)}})}
+  else{data.id='r'+Date.now();data.done='';items.push(data)}
+  save();resetForm();render();
+};
+$('cancel').onclick=resetForm;
+$('list').onclick=function(e){
+  var b=e.target.closest('button');if(!b)return;var id=b.dataset.id,a=b.dataset.a,now=new Date();
+  var it=items.filter(function(x){return x.id===id})[0];if(!it)return;
+  if(a==='toggle'){var k=cycleKey(it,now);it.done=it.done===k?'':k;delete lastPing[id];save();render()}
+  if(a==='del'){items=items.filter(function(x){return x.id!==id});save();render()}
+  if(a==='edit'){editing=id;$('text').value=it.text;$('freq').value=it.freq;$('time').value=it.time;$('day').value=it.day;$('dayWrap').hidden=it.freq!=='monthly';$('cancel').hidden=false;$('formTitle').textContent='Edit reminder';$('save').textContent='Update reminder';$('text').focus();window.scrollTo(0,document.body.scrollHeight)}
+};
+$('perm').onclick=function(){
+  if(LN){LN.requestPermissions().then(function(r){$('perm').textContent=r.display==='granted'?'Notifications on':'Notifications blocked in phone settings'});return}
+  try{Notification.requestPermission().then(function(p){$('perm').textContent=p==='granted'?'Notifications on':'Notifications blocked in this browser'})}
+  catch(e){$('perm').textContent='Notifications not available here'}
+};
+load();if(LN)LN.requestPermissions().catch(function(){});schedule();render();setInterval(render,30000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)render()});
+})();
+</script>
+</body>
+</html>
